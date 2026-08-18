@@ -88,20 +88,20 @@ def load_documents(data_dir: str):
         The `data_dir` parameter should be a path to a directory containing files that represent the documents to be loaded. The function will iterate over all files in the directory, and load their contents into a list of strings.
     """
     try:
-        files = SimpleDirectoryReader(input_dir=data_dir, recursive=True)
-        documents = files.load_data(files)
+        files = SimpleDirectoryReader(input_dir=data_dir, recursive=True, exclude_hidden=False)
+        documents = files.load_data()
         logs.log.info(f"Loaded {len(documents):,} documents from files")
+
+        # Clean up uploaded files after successful loading
+        for file in os.scandir(data_dir):
+            if file.is_file() and not file.name.startswith(".gitkeep"):
+                os.remove(file.path)
+        logs.log.info(f"Document loading complete; removing local file(s)")
+
         return documents
     except Exception as err:
         logs.log.error(f"Error creating data index: {err}")
         raise Exception(f"Error creating data index: {err}")
-    finally:
-        for file in os.scandir(data_dir):
-            if file.is_file() and not file.name.startswith(
-                ".gitkeep"
-            ):  # TODO: Confirm syntax here
-                os.remove(file.path)
-        logs.log.info(f"Document loading complete; removing local file(s)")
 
 
 ###################################
