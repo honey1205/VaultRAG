@@ -1,5 +1,6 @@
 import os
 
+import nltk
 import streamlit as st
 
 import utils.logs as logs
@@ -112,6 +113,31 @@ def load_documents(data_dir: str):
 
 
 @st.cache_resource(show_spinner=False)
+@st.cache_resource(show_spinner=False)
+def _ensure_nltk_data():
+    """Ensure NLTK stopwords/punkt resources exist in a private user-writable directory."""
+    nltk_data_dir = os.path.join(os.path.expanduser("~"), "nltk_data")
+    os.makedirs(nltk_data_dir, mode=0o700, exist_ok=True)
+    try:
+        os.chmod(nltk_data_dir, 0o700)
+    except OSError:
+        pass
+
+    os.environ["NLTK_DATA"] = nltk_data_dir
+    if nltk_data_dir not in nltk.data.path:
+        nltk.data.path.insert(0, nltk_data_dir)
+
+    for resource, subdir in [
+        ("stopwords", "corpora/stopwords"),
+        ("punkt_tab", "tokenizers/punkt_tab"),
+        ("punkt", "tokenizers/punkt"),
+    ]:
+        try:
+            nltk.data.find(subdir, paths=[nltk_data_dir])
+        except LookupError:
+            nltk.download(resource, download_dir=nltk_data_dir, quiet=True)
+
+
 def create_index(_documents):
     """
     Creates an index from the provided documents and service context.
@@ -130,6 +156,7 @@ def create_index(_documents):
     """
 
     try:
+        _ensure_nltk_data()
         index = VectorStoreIndex.from_documents(
             documents=_documents, show_progress=True
         )
