@@ -116,6 +116,13 @@ def load_documents(data_dir: str):
 @st.cache_resource(show_spinner=False)
 def _ensure_nltk_data():
     """Ensure NLTK stopwords/punkt resources exist in a private user-writable directory."""
+    try:
+        from nltk import redos
+
+        redos.DEFAULT_TIMEOUT = None
+    except ImportError:
+        pass
+
     nltk_data_dir = os.path.join(os.path.expanduser("~"), "nltk_data")
     os.makedirs(nltk_data_dir, mode=0o700, exist_ok=True)
     try:
