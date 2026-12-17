@@ -15,5 +15,6 @@ torch
 colorama
 ebooklib
 llama-index-core
-tf-keras
+pypdf
+llama-index-readers-file
 

@@ -45,9 +45,15 @@ def setup_embedding_model(
         The `device` parameter can be set to 'cpu' or 'cuda' to specify the device to use for the embedding computations. If 'cuda' is used and CUDA is available, the embedding model will be run on the GPU. Otherwise, it will be run on the CPU.
     """
     try:
-        from torch import cuda
-        device = "cpu" if not cuda.is_available() else "cuda"
-    except:
+        import torch
+
+        if torch.cuda.is_available():
+            device = "cuda"
+        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            device = "mps"
+        else:
+            device = "cpu"
+    except Exception:
         device = "cpu"
     finally:
         logs.log.info(f"Using {device} to generate embeddings")

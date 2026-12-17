@@ -69,7 +69,8 @@ def settings():
         embedding_model = st.selectbox(
             "Model",
             [
-                "Default (bge-large-en-v1.5)",
+                "Default (bge-small-en-v1.5)",
+                "Large (BAAI/bge-large-en-v1.5)",
                 "Large (Salesforce/SFR-Embedding-Mistral)",
                 "Other",
             ],

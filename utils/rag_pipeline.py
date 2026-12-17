@@ -43,10 +43,15 @@ def rag_pipeline(uploaded_files: list = None):
     #################################
 
     if uploaded_files is not None:
-        for uploaded_file in uploaded_files:
-            with st.spinner(f"Processing {uploaded_file.name}..."):
-                save_dir = os.getcwd() + "/data"
-                func.save_uploaded_file(uploaded_file, save_dir)
+        files_sig = tuple((f.name, getattr(f, "size", None)) for f in uploaded_files)
+        if st.session_state.get("indexed_files_sig") != files_sig:
+            st.session_state["documents"] = None
+            st.session_state["query_engine"] = None
+            st.session_state["indexed_files_sig"] = files_sig
+            for uploaded_file in uploaded_files:
+                with st.spinner(f"Processing {uploaded_file.name}..."):
+                    save_dir = os.getcwd() + "/data"
+                    func.save_uploaded_file(uploaded_file, save_dir)
 
         st.caption("✔️ Files Uploaded")
 
@@ -79,10 +84,13 @@ def rag_pipeline(uploaded_files: list = None):
     embedding_model = st.session_state["embedding_model"]
     hf_embedding_model = None
 
-    if embedding_model == None:
-        hf_embedding_model = "BAAI/bge-large-en-v1.5"
+    if embedding_model is None:
+        hf_embedding_model = "BAAI/bge-small-en-v1.5"
 
-    if embedding_model == "Default (bge-large-en-v1.5)":
+    if embedding_model == "Default (bge-small-en-v1.5)":
+        hf_embedding_model = "BAAI/bge-small-en-v1.5"
+
+    if embedding_model == "Large (BAAI/bge-large-en-v1.5)":
         hf_embedding_model = "BAAI/bge-large-en-v1.5"
 
     if embedding_model == "Large (Salesforce/SFR-Embedding-Mistral)":
@@ -129,16 +137,24 @@ def rag_pipeline(uploaded_files: list = None):
     # Create an index from ingested documents #
     ###########################################
 
-    try:
-        llama_index.create_query_engine(
-            st.session_state["documents"],
-        )
+    if (
+        st.session_state.get("query_engine") is not None
+        and st.session_state.get("documents") is not None
+        and len(st.session_state["documents"]) > 0
+    ):
+        logs.log.info("Query engine already exists; skipping index creation")
         st.caption("✔️ Created File Index")
-    except Exception as err:
-        logs.log.error(f"Index Creation Error: {str(err)}")
-        error = err
-        st.exception(error)
-        st.stop()
+    else:
+        try:
+            llama_index.create_query_engine(
+                st.session_state["documents"],
+            )
+            st.caption("✔️ Created File Index")
+        except Exception as err:
+            logs.log.error(f"Index Creation Error: {str(err)}")
+            error = err
+            st.exception(error)
+            st.stop()
 
     #####################
     # Remove data files #
